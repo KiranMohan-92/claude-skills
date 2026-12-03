@@ -13,12 +13,14 @@ def _load_runner():
     return mod
 
 
-def test_collect_items_covers_all_30_controls_and_15_unproven():
+def test_collect_items_covers_all_controls_and_unproven_subset():
     mod = _load_runner()
+    controls = mod._load_controls()
     all_items = mod.collect_items()
     unproven = mod.collect_items(only_unproven=True)
-    assert len(all_items) == 30
-    assert len(unproven) == 15
+    expected_unproven = sum(1 for v in controls.values() if v.get("unproven_in_runs"))
+    assert len(all_items) == len(controls) >= 30
+    assert len(unproven) == expected_unproven
     for item in all_items:
         assert item["prompt"]
         assert item["rubric"]
