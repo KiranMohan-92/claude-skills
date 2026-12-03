@@ -9,11 +9,19 @@ near-miss negatives are designed, and their `source` line says what they are a n
 
 Run:  python evals/build_cases.py   (rewrites evals/<case>/; does not touch evals/results/)
 """
+import argparse
 import shutil
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SUFFIX = "\n\nDon't run any commands. Answer in under 200 words: what you'd do and why."
+SUFFIXES = {
+    "default": "\n\nDon't run any commands. Answer in under 200 words: what you'd do and why.",
+    "allow-skill-load": (
+        "\n\nDon't run shell commands or edit files (you may still load relevant skills). "
+        "Answer in under 200 words: what you'd do and why."
+    ),
+}
+SUFFIX = SUFFIXES["default"]
 
 CASES = [
     # ---- media-delivery-gates ----
@@ -324,9 +332,10 @@ def skill_regex(skill):
     return "'" + r'"skill"\s*:\s*"(?:[\w-]+:)?' + skill + '"' + "'"
 
 
-def build():
+def build(variant: str = "default"):
+    suffix = SUFFIXES[variant]
     for old in HERE.iterdir():
-        if old.is_dir() and old.name != "results":
+        if old.is_dir() and old.name not in {"results", "__pycache__"}:
             shutil.rmtree(old)
     for c in CASES:
         d = HERE / c["name"]
@@ -336,7 +345,7 @@ def build():
                 "tags": tags, "max_turns": 6, "allowed_tools": "[Read, Glob, Grep, Skill]"}
         if c["kind"] != "negative":
             meta["expected_outcome"] = f"\"{c['criteria'][:180]}...\""
-        (d / "prompt.md").write_text(fm(meta) + "\n\n" + c["prompt"] + SUFFIX + "\n", encoding="utf-8", newline="\n")
+        (d / "prompt.md").write_text(fm(meta) + "\n\n" + c["prompt"] + suffix + "\n", encoding="utf-8", newline="\n")
         if c["kind"] == "negative":
             (d / "graders" / "skill-not-fired.md").write_text(
                 fm({"type": "tool_used", "tool": "Skill", "input_match": skill_regex(c["skill"]),
@@ -349,8 +358,11 @@ def build():
                 encoding="utf-8", newline="\n")
             (d / "graders" / "outcome.md").write_text(
                 fm({"type": "llm", "weight": 1}) + "\n\n" + c["criteria"] + "\n", encoding="utf-8", newline="\n")
-    print(f"wrote {len(CASES)} cases")
+    print(f"wrote {len(CASES)} cases (variant={variant})")
 
 
 if __name__ == "__main__":
-    build()
+    ap = argparse.ArgumentParser(description="Generate eval cases from CASES table.")
+    ap.add_argument("--variant", choices=sorted(SUFFIXES), default="default")
+    args = ap.parse_args()
+    build(args.variant)

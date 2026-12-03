@@ -56,7 +56,7 @@ def test_referenced_scripts_exist(skill):
         assert (skill / "scripts" / ref).is_file(), f"{skill.name} references missing scripts/{ref}"
 
 
-SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "results", ".venv"}
+SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "results", ".venv", ".omx"}
 
 
 def text_files(*roots):
@@ -114,7 +114,7 @@ def test_text_files_use_lf():
 
 def test_eval_coverage_per_skill():
     """STANDARDS 2.3 and 5.1: per skill, >=3 should-trigger, >=2 near-miss negatives, >=2 scored outcome graders."""
-    cases = [p for p in (ROOT / "evals").iterdir() if p.is_dir() and p.name != "results"]
+    cases = [p for p in (ROOT / "evals").iterdir() if p.is_dir() and p.name not in {"results", "__pycache__"}]
     names = {p.name for p in SKILL_DIRS}
     count = {n: {"positive": 0, "negative": 0, "outcome_graders": 0} for n in names}
     for case in cases:
@@ -135,3 +135,25 @@ def test_eval_coverage_per_skill():
             c["outcome_graders"] += sum(g["type"] == "llm" and g.get("arm", "both") == "both" for g in graders)
     for skill, c in count.items():
         assert c["positive"] >= 3 and c["negative"] >= 2 and c["outcome_graders"] >= 2, (skill, c)
+
+
+def test_every_outcome_grader_has_a_negative_control():
+    """STANDARDS 5.4: every outcome grader must have a documented should-fail response."""
+    import importlib.util
+
+    def load_mod(name, path):
+        spec = importlib.util.spec_from_file_location(name, path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    bc = load_mod("build_cases", ROOT / "evals" / "build_cases.py")
+    nc = load_mod("grader_negative_controls", ROOT / "evals" / "grader_negative_controls.py")
+    outcome_names = {c["name"] for c in bc.CASES if c["kind"] != "negative"}
+    control_names = set(nc.NEGATIVE_CONTROLS)
+    assert control_names == outcome_names, (
+        f"missing={sorted(outcome_names - control_names)} extra={sorted(control_names - outcome_names)}"
+    )
+    for name, entry in nc.NEGATIVE_CONTROLS.items():
+        assert len(entry["bad_response"].strip()) >= 40, name
+        assert len(entry["expected_failure_reason"].strip()) >= 20, name

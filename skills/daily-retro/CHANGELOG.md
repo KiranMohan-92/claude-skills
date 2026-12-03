@@ -1,5 +1,8 @@
 # Changelog: daily-retro
 
+## 0.10.0 (2026-11-25)
+- Trigger description sharpened after inspecting Run 2 eval traces (`evals/RESULTS.md`): in 9 of 9 should-trigger runs (`retro-end-of-day`, `retro-build-skills`, `retro-pasted-secret`), the model cited `agent-ops:daily-retro` by name in prose without invoking the `Skill` tool, because the old description opened with "Runs a self-improvement retro" and the eval prompt forbade running commands. The description now states that the skill holds the methodology, diagnosis rubric, and redaction rules needed when planning or outlining a retro as well as when executing it.
+
 ## 0.9.1 (2026-10-25)
 - Fix: automated prompts no longer count as user messages. Mining a project folder of automated security-review runs had reported 55 "user messages" and 17 "corrections".
   - The miner keeps a prompt only when `turnOrigin` is `human`. It skips SDK runs, agent-to-agent messages, task notifications and sidechains, and in older transcripts any `sdk-*` entrypoint.

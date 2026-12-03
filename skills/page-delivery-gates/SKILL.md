@@ -1,10 +1,10 @@
 ---
 name: page-delivery-gates
-description: Final gates for a web page before hand-off (landing pages, explainers, review pages, dashboards, three.js or WebGL scenes, published artifacts). Use before saying a page is done, before deploying, publishing or sending its link, and after any change to its layout, animation or scene. Loads the page at desktop and phone width three ways (normal, reduced motion, WebGL refused) and fails on console or uncaught errors, failed requests, sideways overflow at any scroll stop, a canvas that never shows a picture, motion that ignores reduced motion, text that disappears when motion or WebGL is off, and CDN scripts without an exact version. Then writes contact sheets for a visual review. Not for choosing a design, and not for pages you are only reading.
+description: Verification criteria, failure modes, and automated gate script for judging whether a web page is ready before hand-off (landing pages, explainers, review pages, dashboards, three.js or WebGL scenes, published artifacts). Load this skill whenever reviewing, diagnosing, planning hand-off checks, or gating a page before saying it is done, deploying, publishing, or sending its link—including questions about mobile sideways overflow (overflow-x on body), reduced-motion stillness, no-WebGL fallbacks, or black canvas screenshots in headless Chromium. Not for choosing a design, and not for pages you are only reading.
 license: MIT
 compatibility: Python 3.10+ with the playwright and pillow packages (uv run installs them from the script's header) and Playwright's Chromium (python -m playwright install chromium), or an installed Chrome via --channel chrome.
 metadata:
-  version: 0.11.1
+  version: 0.12.0
 ---
 
 # Page delivery gates

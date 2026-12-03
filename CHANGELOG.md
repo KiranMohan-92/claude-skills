@@ -2,6 +2,13 @@
 
 The plugin version moves when any skill changes. Each skill also keeps its own `metadata.version` and `CHANGELOG.md`.
 
+## 0.12.0 (2026-11-25)
+- `daily-retro` 0.10.0 and `page-delivery-gates` 0.12.0: trigger descriptions sharpened after trace analysis of Run 2 and Run 3 showed models naming skills in prose (9/9 on `daily-retro`, 3/3 on `pdg-overflow-hidden-on-body`) without invoking the `Skill` tool when prompts forbid running commands.
+- `evals/build_cases.py`: added opt-in `--variant allow-skill-load` (default output unchanged) to isolate prompt-suffix suppression from description quality.
+- `evals/grader_negative_controls.py` + `evals/run_negative_controls.py` + `evals/GRADER_AUDIT.md`: negative-control responses and executable calibration runner for all 30 outcome graders (specifically targeting the 15 cases where both arms scored 1.00 in Runs 2–3, for `STANDARDS.md` 5.4), enforced by `tests/test_structure.py` and `tests/test_negative_controls_runner.py`.
+- `.gitignore` + `tests/test_structure.py`: ignore local `.omx/` state directories.
+- Re-running `claude plugin eval` on Haiku, Sonnet, and Opus remains required before tagging `1.0.0`.
+
 ## 0.11.1 (2026-11-12)
 - `page-delivery-gates` 0.11.1: contact sheets no longer show a scroll-eased scene in mid-flight; one new test, which fails on 0.11.0.
 

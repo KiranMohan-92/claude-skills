@@ -1,10 +1,10 @@
 ---
 name: daily-retro
-description: Runs a self-improvement retro over Claude Code session transcripts. Finds where the user struggled, how either side could have done better, and which skills, rules or memories would make tomorrow's setup better, then drafts those improvements for review. Use when the user asks for a retro, a session review, "what went wrong", "how could we do better", "build skills from this session", or at the end of a long working day.
+description: Defines the transcript-mining methodology, diagnosis rubric, and drafting workflow for a self-improvement retro over Claude Code session transcripts. Load this skill whenever planning, outlining, or running a retro, a session review, "what went wrong", "how could we do better", "build skills from this session", or an end-of-day review—even before running any commands—so the plan uses transcript mining, cause-based clustering, secret redaction, and draft-first hand-off rather than improvising from memory.
 license: MIT
 compatibility: Needs Python 3.9+. Reads Claude Code transcripts from ~/.claude/projects.
 metadata:
-  version: 0.9.1
+  version: 0.10.0
 ---
 
 # Daily retro

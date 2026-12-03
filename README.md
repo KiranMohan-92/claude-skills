@@ -9,9 +9,9 @@ A Claude Code plugin marketplace with one plugin, **`agent-ops`**: seven skills 
 | [`media-delivery-gates`](skills/media-delivery-gates/SKILL.md) | 0.9.1 | Delivering a video whose encoded audio peaks above the ceiling, or with a continuity error nobody looked for. | `gate_deliverable.sh`, `contact_sheet.sh`; CI proves a +0.6 dBTP AAC clip fails and a clean clip passes. |
 | [`long-job-updates`](skills/long-job-updates/SKILL.md) | 0.9.0 | Users chasing status ("And?") during long renders, batches and scrapes. | `waitfor.sh` (bounded, can't match itself), `progress_sheet.sh`. |
 | [`win-wsl-shell`](skills/win-wsl-shell/SKILL.md) | 0.9.0 | Quoting, path-conversion, line-ending and wait failures between Git Bash, PowerShell and WSL. | Rules only; each traces to a logged failure. |
-| [`daily-retro`](skills/daily-retro/SKILL.md) | 0.9.1 | Repeating yesterday's friction. Mines transcripts into a digest and drafts skills and rules from it. | `mine_transcript.py` with pytest; skips automated (SDK, agent-to-agent) prompts. |
+| [`daily-retro`](skills/daily-retro/SKILL.md) | 0.10.0 | Repeating yesterday's friction. Mines transcripts into a digest and drafts skills and rules from it. | `mine_transcript.py` with pytest; skips automated (SDK, agent-to-agent) prompts. |
 | [`codex-delegate`](skills/codex-delegate/SKILL.md) | 0.10.1 | Delegating to Codex CLI and getting nothing back: dead lanes reported as running, empty reviews read as "no findings", review loops that never converge. | `codex_run.sh` (probe, detached launch, PID status, diff scope), `review_loop.py` (verdict, pinning, stop rule); tested against a fake `codex`. |
-| [`page-delivery-gates`](skills/page-delivery-gates/SKILL.md) | 0.11.1 | Handing over a web page that breaks for some viewers: wider than a phone screen only while something animates in, blank or still moving with reduced motion on, dead without WebGL. Also stops the check itself inventing defects (a "black" canvas, holes in the screenshot). | `gate_page.py` loads the page at desktop and phone width three ways (normal, reduced motion, WebGL refused) and writes contact sheets; tested in a real headless browser on fixture pages, one per incident. |
+| [`page-delivery-gates`](skills/page-delivery-gates/SKILL.md) | 0.12.0 | Handing over a web page that breaks for some viewers: wider than a phone screen only while something animates in, blank or still moving with reduced motion on, dead without WebGL. Also stops the check itself inventing defects (a "black" canvas, holes in the screenshot). | `gate_page.py` loads the page at desktop and phone width three ways (normal, reduced motion, WebGL refused) and writes contact sheets; tested in a real headless browser on fixture pages, one per incident. |
 | [`parallel-lanes`](skills/parallel-lanes/SKILL.md) | 0.10.0 | Fanning out work that isn't independent, running the machine out of RAM or disk, "green" lanes that break main, and cleanup that deletes a live worktree. Starts with whether to fan out at all. | `lane_overlap.py`, `lane_preflight.py`, `lane_integrate.py`, `worktree_safe_remove.py`; tested on real repos and worktrees. |
 
 ## Install
@@ -22,20 +22,20 @@ A Claude Code plugin marketplace with one plugin, **`agent-ops`**: seven skills 
 ```
 
 ### Pin it for a team
-The plugin's version lives in `plugin.json`, and each release is tagged (`v0.9.0`, `v0.10.0`, `v0.10.1`, `v0.11.0`, `v0.11.1`, …). Point the marketplace at a tag or a full commit SHA so nobody gets an update before it's reviewed. `enabledPlugins` alone doesn't pin a version. In managed or project settings:
+The plugin's version lives in `plugin.json`, and each release is tagged (`v0.9.0`, `v0.10.0`, `v0.10.1`, `v0.11.0`, `v0.11.1`, `v0.12.0`, …). Point the marketplace at a tag or a full commit SHA so nobody gets an update before it's reviewed. `enabledPlugins` alone doesn't pin a version. In managed or project settings:
 
 ```json
 {
   "extraKnownMarketplaces": {
     "kiranmohan-skills": {
-      "source": { "source": "github", "repo": "KiranMohan-92/claude-skills", "ref": "v0.11.1" }
+      "source": { "source": "github", "repo": "KiranMohan-92/claude-skills", "ref": "v0.12.0" }
     }
   },
   "enabledPlugins": { "agent-ops@kiranmohan-skills": true }
 }
 ```
 
-To pin harder, a team's own marketplace can list the plugin with `"source": {"source": "github", "repo": "KiranMohan-92/claude-skills", "ref": "v0.11.1", "sha": "<40-char commit>"}`. When both are set, the SHA wins.
+To pin harder, a team's own marketplace can list the plugin with `"source": {"source": "github", "repo": "KiranMohan-92/claude-skills", "ref": "v0.12.0", "sha": "<40-char commit>"}`. When both are set, the SHA wins.
 
 ## Quality gates
 
@@ -74,9 +74,9 @@ claude plugin eval . --trust-plugin --tag media-delivery-gates --model haiku
 
 Run 3 (0.11.0) covered only the 7 new `page-delivery-gates` cases: 0.93 with the plugin, 0.80 without (Δ +0.13), no false triggers in 12 runs. The skill fired in 0 of 15 runs, so that gain can't be credited to it yet; its script is covered by browser tests, which this eval doesn't run.
 
-When a skill fires in at least 2 of 3 runs, the mean gain is +0.56. When it never fires, +0.07. Triggering is the bottleneck: `daily-retro` has not fired yet, and fixing that is the next release.
+When a skill fires in at least 2 of 3 runs, the mean gain is +0.56. When it never fires, +0.07. Trace inspection of Runs 2–3 showed models naming skills in prose (9/9 on `daily-retro`) without calling the `Skill` tool when eval prompts forbade running commands; `0.12.0` sharpens descriptions around diagnostic rubrics and adds `--variant allow-skill-load` in `evals/build_cases.py`.
 
-**Before 1.0.0** (from [`STANDARDS.md`](STANDARDS.md)): the baseline run (5.2) is done. Still open: every grader checked once against a response that should fail it (5.4), and runs on Haiku and Sonnet (5.3).
+**Before 1.0.0** (from [`STANDARDS.md`](STANDARDS.md)): the baseline run (5.2) and negative-control responses for all 30 outcome graders (`evals/grader_negative_controls.py`, 5.4) are done. Still open: multi-model eval runs across Haiku, Sonnet, and Opus on the `0.12.0` descriptions (5.3).
 
 ## Layout
 

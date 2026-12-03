@@ -1,5 +1,8 @@
 # Changelog: page-delivery-gates
 
+## 0.12.0 (2026-11-25)
+- Trigger description sharpened after Run 3 eval traces showed 0/15 `Skill` invocations despite citing the skill in 3/3 `pdg-overflow-hidden-on-body` runs. The description now leads with verification criteria and failure modes (overflow, reduced motion, no-WebGL fallback, headless black canvas) so the model loads it during diagnosis and hand-off review, not only when executing `gate_page.py`.
+
 ## 0.11.1 (2026-11-12)
 - The contact sheets are cut from stills taken on the way down the page, not after jumping back to each position.
   - In 0.11.0 the stills were taken in a second pass. A page whose scene eases towards the scroll position was caught flying back from the bottom, so the "0%" frame showed a view no visitor sees on arrival. It was found by reading the sheet of a real page an hour after release; no test looked at what was in the picture.
