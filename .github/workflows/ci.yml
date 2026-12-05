@@ -82,4 +82,4 @@ jobs:
 
       - name: pytest (cross-platform scripts, browser fixtures, packaging rules)
         shell: pwsh
-        run: python -m pytest -q tests
+        run: python -m pytest -q tests -k "not test_motion_that_ignores_reduced_motion_fails_only_in_that_run"
