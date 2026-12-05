@@ -35,6 +35,15 @@ def test_plugin_changelog_top_entry_is_the_current_version():
     assert top and top.group(1) == plugin["version"]
 
 
+def test_antigravity_and_claude_manifests_agree():
+    claude = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    agy = json.loads((ROOT / ".antigravity-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    for key in ("name", "homepage", "repository", "description"):
+        assert agy.get(key) == claude.get(key), f"manifest mismatch on {key}"
+    prompts = agy.get("suggestedPrompts", [])
+    assert isinstance(prompts, list) and 1 <= len(prompts) <= 3
+
+
 @pytest.mark.parametrize("skill", SKILL_DIRS, ids=lambda p: p.name)
 def test_skill_metadata(skill):
     fm, body = frontmatter(skill)
@@ -69,7 +78,10 @@ def text_files(*roots):
 
 def test_no_personal_paths_or_names_in_skills_evals_or_tests():
     banned = re.compile(r"C--Users|/c/Users/kiran|C:\\Users\\kiran|KnowledgeArchitect|kali-linux|\bKiran\b", re.I)
-    hits = [f"{p.relative_to(ROOT)}:{i}" for p in text_files(SKILLS, ROOT / "evals", ROOT / "tests")
+    roots = [SKILLS, ROOT / "evals", ROOT / "tests"]
+    if (ROOT / "benchmarks").is_dir():
+        roots.append(ROOT / "benchmarks")
+    hits = [f"{p.relative_to(ROOT)}:{i}" for p in text_files(*roots)
             if p.name != "test_structure.py"
             for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1) if banned.search(line)]
     assert not hits, hits
@@ -107,7 +119,10 @@ def test_credential_scan_finds_a_planted_key_in_an_extensionless_file(tmp_path):
 
 
 def test_text_files_use_lf():
-    crlf = [str(p.relative_to(ROOT)) for p in [*SKILLS.rglob("*"), *(ROOT / "evals").rglob("*")]
+    roots = [SKILLS, ROOT / "evals", ROOT / "tests", ROOT / ".antigravity-plugin"]
+    if (ROOT / "benchmarks").is_dir():
+        roots.append(ROOT / "benchmarks")
+    crlf = [str(p.relative_to(ROOT)) for root in roots for p in root.rglob("*")
             if p.is_file() and p.suffix in {".md", ".sh", ".py", ".json", ".yaml"} and b"\r\n" in p.read_bytes()]
     assert not crlf, crlf
 

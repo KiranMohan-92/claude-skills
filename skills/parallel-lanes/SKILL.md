@@ -4,7 +4,7 @@ description: Decides whether work should fan out into parallel lanes (subagents,
 license: MIT
 compatibility: Python 3.9+ and git 2.30+. Process checks (preflight gate count, safe removal) need /proc, so Linux or WSL; elsewhere they report SKIP or refuse.
 metadata:
-  version: 0.10.0
+  version: 0.11.0
 ---
 
 # Parallel lanes
@@ -44,9 +44,9 @@ python scripts/lane_overlap.py plan --repo . --plan lanes.json
 
 ## 2. Preflight the machine
 ```bash
-python scripts/lane_preflight.py --repo . --lanes 4 --worktree-dir .claude/worktrees --gate-pattern "vitest|tsc|eslint" --max-gates 2
+python scripts/lane_preflight.py --repo . --lanes 4 --worktree-dir .worktrees --gate-pattern "vitest|tsc|eslint" --max-gates 2
 ```
-It checks disk (default 5 GB plus 2 GB per lane), available RAM (default 3 GB per lane), and how many gate processes are already running. It also checks that the worktree folder is ignored by git, and by prettier and eslint when the repo uses them; it asks the tools themselves, and prints `WARN … UNVERIFIED` when one can't be asked (dependencies not installed). Exit 1 means fix it or run fewer lanes. Tune the per-lane numbers to your stack; measure one lane first.
+(`--worktree-dir` defaults to `.claude/worktrees` for backwards compatibility; use `.worktrees`, `.agents/worktrees`, or `.claude/worktrees` matching your harness.) It checks disk (default 5 GB plus 2 GB per lane), available RAM (default 3 GB per lane), and how many gate processes are already running. It also checks that the worktree folder is ignored by git, and by prettier and eslint when the repo uses them; it asks the tools themselves, and prints `WARN … UNVERIFIED` when one can't be asked (dependencies not installed). Exit 1 means fix it or run fewer lanes. Tune the per-lane numbers to your stack; measure one lane first.
 
 ## 3. Brief each lane
 - Its files and reserved slots (from `lanes.json`), the base commit, and what to return: a short summary, the gate result, and any measured number together with the commit it was measured on.
@@ -67,7 +67,7 @@ python scripts/lane_integrate.py --repo . --gate "pnpm check" --repeat "pnpm vit
 
 ## 5. Clean up safely
 ```bash
-python scripts/worktree_safe_remove.py --repo . --worktree .claude/worktrees/lane-a
+python scripts/worktree_safe_remove.py --repo . --worktree .worktrees/lane-a
 ```
 It refuses when:
 - any file inside isn't tracked, including ignored ones such as `.env`. It finds them by walking the folder, because `git worktree remove` deletes ignored files;

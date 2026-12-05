@@ -13,6 +13,7 @@ from conftest import SKILLS, needs_proc, run
 
 RUN = SKILLS / "codex-delegate" / "scripts" / "codex_run.sh"
 LOOP = SKILLS / "codex-delegate" / "scripts" / "review_loop.py"
+needs_posix = pytest.mark.skipif(os.name == "nt", reason="codex_run.sh requires POSIX bash/setsid/ps")
 
 FAKE = r"""#!/usr/bin/env bash
 # fake codex: --version, and `exec ... -o FILE ... -` reading the brief on stdin
@@ -38,6 +39,8 @@ echo "fake codex done"
 
 @pytest.fixture
 def fake(tmp_path):
+    if os.name == "nt":
+        pytest.skip("codex_run.sh requires POSIX bash/setsid/ps")
     p = tmp_path / "codex"
     p.write_text(FAKE)
     p.chmod(0o755)
@@ -78,6 +81,7 @@ def test_probe_fails_when_cli_too_old(fake, server):
     assert "TOO OLD" in r.stdout
 
 
+@needs_posix
 def test_probe_fails_when_codex_missing(tmp_path, server):
     r = run("bash", RUN, "probe", "--url", server, env=dict(os.environ, CODEX_BIN=str(tmp_path / "nope")))
     assert r.returncode == 3
@@ -269,6 +273,8 @@ def repo(tmp_path):
 
 
 def scope(repo, *args):
+    if os.name == "nt":
+        pytest.skip("codex_run.sh requires POSIX bash/setsid/ps")
     return run("bash", RUN, "scope", *args, cwd=repo)
 
 

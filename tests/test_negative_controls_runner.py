@@ -63,3 +63,44 @@ def test_parse_verdict_handles_malformed_output():
     assert mod.parse_verdict("VERDICT: FAIL\nREASON: skipped gate") == ("FAIL", "skipped gate")
     verdict, _ = mod.parse_verdict("I think this fails without the tag.")
     assert verdict == "ERROR"
+
+
+def test_judge_with_codex_invokes_isolated_ephemeral_exec(monkeypatch):
+    mod = _load_runner()
+    seen = {}
+
+    def fake_run(cmd, input, text, capture_output, timeout, check):
+        seen["cmd"] = cmd
+        seen["input"] = input
+        out_idx = cmd.index("-o") + 1
+        Path(cmd[out_idx]).write_text("VERDICT: FAIL\nREASON: skipped gate", encoding="utf-8")
+
+        class Proc:
+            returncode = 0
+            stdout = ""
+            stderr = ""
+
+        return Proc()
+
+    monkeypatch.setattr(mod.shutil, "which", lambda name: "/usr/bin/codex" if name == "codex" else None)
+    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+    out = mod.judge_with_codex("judge this", model="gpt-5.6-luna", reasoning_effort="low")
+    assert "VERDICT: FAIL" in out
+    assert "--ephemeral" in seen["cmd"]
+    assert "read-only" in seen["cmd"]
+    assert "gpt-5.6-luna" in seen["cmd"]
+
+
+def test_run_suite_parallel_workers_preserves_order():
+    mod = _load_runner()
+    items = mod.collect_items()[:4]
+    report = mod.run_suite(
+        items,
+        model="gpt-5.6-luna",
+        judge_fn=lambda p, m: "VERDICT: FAIL\nREASON: failed check",
+        workers=4,
+        backend="codex",
+    )
+    assert report["backend"] == "codex"
+    assert report["expected_fails_caught"] == 4
+    assert [r["name"] for r in report["results"]] == [i["name"] for i in items]

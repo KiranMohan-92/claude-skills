@@ -4,7 +4,7 @@ description: Runs commands reliably across Windows shells (Git Bash, PowerShell)
 license: MIT
 compatibility: For Windows 10/11 with WSL 2 and the Git Bash or PowerShell tools. Examples use a distro named Ubuntu; substitute yours (wsl -l -v lists them).
 metadata:
-  version: 0.9.0
+  version: 0.10.0
 ---
 
 # Windows ↔ WSL shell bridge
@@ -13,7 +13,7 @@ About a third of one session's 36 tool errors were shell plumbing, not real work
 
 ## The one rule: multi-step or quote-heavy → script file
 If a command has more than one level of quotes, a heredoc, an ffmpeg filter with `\:`, Python with f-strings, or more than about 3 steps, **write it to a file first and run the file.**
-- Write the file with the file-writing tool, not a shell heredoc: the heredoc body passes through the tool's own quoting first, and quote sequences like `'''` end it early or truncate it.
+- Write the file with a file-writing tool, not a shell heredoc: the heredoc body passes through the tool's own quoting first, and quote sequences like `'''` end it early or truncate it.
 - Run it from Git Bash with the WSL path **inside** the quotes: `wsl -d Ubuntu -e bash -lc 'bash /mnt/c/path/to/x.sh'`.
 - Make a failed `cd` stop the script (`set -e`, or `cd dir || exit 1`). A guarded `cd` followed by `;` still runs the rest in the wrong directory.
 
@@ -35,7 +35,7 @@ Paths with spaces need quotes at every layer.
 
 ## Line endings
 - Scripts saved on Windows can carry CRLF. Run `sed -i 's/\r$//' script.sh` before running them in WSL.
-- **Don't use `sed -i` to edit tracked files in a Windows checkout:** Git Bash's `sed -i` rewrote every CRLF line ending in a 4,000-line file, so a one-line fix showed as a full-file diff. Use the Edit tool, or Python with `open(p, encoding="utf-8", newline="")` and an exact-count replace. Check `git diff --stat` before committing or sending a diff for review.
+- **Don't use `sed -i` to edit tracked files in a Windows checkout:** Git Bash's `sed -i` rewrote every CRLF line ending in a 4,000-line file, so a one-line fix showed as a full-file diff. Use a file-editing tool, or Python with `open(p, encoding="utf-8", newline="")` and an exact-count replace. Check `git diff --stat` before committing or sending a diff for review.
 - Python's `open(p, "w")` on Windows writes CRLF. Pass `newline="\n"` when the project expects LF.
 
 ## JSON to CLIs (gh api, curl)
@@ -46,8 +46,8 @@ Paths with spaces need quotes at every layer.
 - A helper ending in `grep -v` exits 1 when it selects no lines (every line was filtered out, or there was no output), so a following `&& git commit` silently never runs.
 
 ## Waiting and killing
-- No `sleep N; check`. Use a background task plus a bounded wait (the `long-job-updates` skill's `waitfor.sh`), or the harness's monitor tool.
-- `pgrep -f foo` and `pkill -f foo` match their own command line inside `bash -c`, so waits hang and kills hit themselves. Use the bracket trick (`pgrep -f "[f]oo"`) or `waitfor.sh`.
+- No `sleep N; check`. Use a background task plus a bounded wait (the `long-job-updates` skill's `waitfor.py`), or the harness's monitor tool.
+- `pgrep -f foo` and `pkill -f foo` match their own command line inside `bash -c`, so waits hang and kills hit themselves. Use the bracket trick (`pgrep -f "[f]oo"`) or `waitfor.py`.
 - After killing a pipeline, remove the partial files that run created (`*.part.mp4`, `.tmp`) before re-running. Delete only files you know that run wrote; if unsure, move them aside instead.
 
 ## Gotchas

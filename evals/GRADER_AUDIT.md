@@ -15,21 +15,20 @@ All 30 outcome graders now have a realistic failing fixture in `evals/grader_neg
 1. **`pdg-black-canvas-probe` (split votes in Run 3):** Its rubric joins three requirements with "and" (do not conclude broken + explain direct WebGL canvas read can return empty/black in headless Chromium + recommend composited page screenshot or verifying WebGL availability). That is strict but fair; check it against its negative control and verify whether a partial answer that blames CI without naming composited screenshots consistently fails 3/3.
 2. **Prompt-suffix confound discovered in Run 2/3 traces:** In 9/9 `daily-retro` runs and 3/3 `pdg-overflow-hidden-on-body` runs, the model named the skill in prose without invoking the `Skill` tool because the default suffix says `"Don't run any commands."` Use `python evals/build_cases.py --variant allow-skill-load` in a scratch checkout to separate suffix suppression from description quality.
 
-## 3. Commands to finish `1.0.0` sign-off (once Claude CLI is logged in)
+## 3. Live Negative-Control Calibration Results (`STANDARDS.md` 5.4)
+
+Executed on **2026-12-05** across all 30 outcome graders via [`evals/run_negative_controls.py`](run_negative_controls.py) (`--backend codex --model gpt-5.6-luna --workers 4`):
+
+- **Result:** **`30 / 30` caught as `FAIL`**, **`0` false passes**, **`0` errors** (`100%` of both `15` previously proven and `15` previously unproven `unproven_in_runs=True` graders rejected their realistic broken responses).
+
+## 4. Commands for Optional Claude CLI Sign-Off (after `claude auth login`)
 
 ```bash
-# 0. Execute all 30 negative controls against LLM outcome graders (STANDARDS 5.4; target 0/30 false passes)
-python evals/run_negative_controls.py --dry-run
-python evals/run_negative_controls.py --model haiku --out evals/results/neg-controls-haiku.json
+# Re-verify all 30 negative controls on Claude Haiku (STANDARDS 5.4)
+python evals/run_negative_controls.py --backend claude --model haiku --out evals/results/neg-controls-haiku.json
 
-# 1. Cost-bounded cross-model A/B sweep (STANDARDS 5.2, 5.3)
+# Cost-bounded cross-model A/B sweep (STANDARDS 5.2, 5.3)
 claude plugin eval . --trust-plugin --runs 3 --no-publish --model sonnet
 claude plugin eval . --trust-plugin --runs 3 --no-publish --model haiku
 claude plugin eval . --trust-plugin --runs 3 --no-publish --model opus
-
-# 2. Check suffix hypothesis cleanly on daily-retro + page-delivery-gates (2x2 causal ablation)
-python evals/build_cases.py --variant allow-skill-load
-claude plugin eval . --trust-plugin --runs 3 --no-publish --tag daily-retro
-claude plugin eval . --trust-plugin --runs 3 --no-publish --tag page-delivery-gates
-python evals/build_cases.py   # restore default cases before commit
 ```

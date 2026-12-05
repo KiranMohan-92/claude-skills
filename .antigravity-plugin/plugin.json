@@ -1,0 +1,16 @@
+{
+  "name": "agent-ops",
+  "displayName": "Agent Ops",
+  "description": "Skills for running long, multi-step agent work reliably: gate media deliverables and web pages before hand-off, keep the user informed during long jobs, avoid Windows/WSL shell failures, turn session transcripts into improvements, delegate to Codex CLI with verified results, and fan work out into parallel lanes only when it splits cleanly. Each skill comes from a logged failure; six of the seven ship tested scripts.",
+  "author": {
+    "name": "Kiran Mohan",
+    "url": "https://github.com/KiranMohan-92"
+  },
+  "homepage": "https://github.com/KiranMohan-92/claude-skills",
+  "repository": "https://github.com/KiranMohan-92/claude-skills",
+  "suggestedPrompts": [
+    "Gate this rendered video or web page deliverable before I send it",
+    "Mine my recent session transcripts into a friction digest and skill drafts",
+    "Check whether these parallel tasks overlap before spinning up worktree lanes"
+  ]
+}

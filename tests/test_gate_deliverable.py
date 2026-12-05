@@ -1,14 +1,19 @@
 """The gate must FAIL a +0.6 dBTP clip (the incident) and PASS a clean one."""
+import os
 import re
+import sys
+
+import pytest
 
 from conftest import SKILLS, make_clip, needs_ffmpeg, run
 
-GATE = SKILLS / "media-delivery-gates" / "scripts" / "gate_deliverable.sh"
+GATE = SKILLS / "media-delivery-gates" / "scripts" / "gate_deliverable.py"
+GATE_SH = SKILLS / "media-delivery-gates" / "scripts" / "gate_deliverable.sh"
 pytestmark = needs_ffmpeg
 
 
 def gate(f, *args):
-    return run("bash", GATE, f, *args)
+    return run(sys.executable, GATE, f, *args)
 
 
 def test_clean_clip_passes(tmp_path):
@@ -84,8 +89,15 @@ def test_matching_mkv_passes(tmp_path):
 
 
 def test_usage_errors_exit_2(tmp_path):
-    assert run("bash", GATE).returncode == 2
+    assert run(sys.executable, GATE).returncode == 2
     assert gate(tmp_path / "nope.mp4").returncode == 2
     f = make_clip(tmp_path / "clip.mp4")
     assert gate(f, "--bogus", "1").returncode == 2
     assert gate(f, "--frames").returncode == 2
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX bash shim test")
+def test_posix_sh_shim_delegates_to_python(tmp_path):
+    f = make_clip(tmp_path / "clean.mp4", amplitude=0.125)
+    r = run("bash", GATE_SH, f, "--frames", "100", "--lufs", "-21", "--lufs-tol", "1.5")
+    assert r.returncode == 0, r.stdout + r.stderr

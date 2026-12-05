@@ -7,7 +7,7 @@ Over five months of running multi-step coding, media, web, and research lanes, w
 2. **The causal mechanism** (why it actually happened, ruling out alternatives), and
 3. **The abstract pattern** (the reusable failure class).
 
-Whenever a failure pattern repeated across projects, we turned it into a versioned, script-backed skill inside an open-source Claude Code plugin ([`KiranMohan-92/claude-skills`](https://github.com/KiranMohan-92/claude-skills), plugin `agent-ops`)—with mutation-checked tests and a 44-case with/without A/B eval suite.
+Whenever a failure pattern repeated across projects, we turned it into a versioned, script-backed skill inside an open-source cross-harness plugin ([`KiranMohan-92/claude-skills`](https://github.com/KiranMohan-92/claude-skills), package `agent-ops` `v1.0.0`, supporting Claude Code, Antigravity, and Codex CLI across Linux and Windows)—with continuous CI mutation testing, a 44-case with/without A/B eval suite, and 7 deterministic clean-room execution benchmarks.
 
 Here is what the data actually showed, including the part we got wrong.
 
@@ -90,12 +90,13 @@ Just as half our outcome graders in `claude-skills` needed negative controls to 
 
 ---
 
-## 6. What We Are Measuring Next (`v1.0.0`)
+## 6. Empirical Calibration, Cross-Harness Portability & Execution Benchmarks (`v1.0.0`)
 
-With the `v0.12.0` trigger fixes and negative-control runner in place, three final ablation sweeps are queued for `v1.0.0`:
-- **30-Grader Negative-Control Calibration** (`evals/run_negative_controls.py --model haiku`): confirming `0 / 30` false passes across all outcome graders.
-- **2×2 Suffix Ablation** (`build_cases.py --variant allow-skill-load`): quantifying default vs. `allow-skill-load` trigger rates on `daily-retro` and `page-delivery-gates`.
-- **Cross-Model Leverage Sweep** (`haiku` / `sonnet` / `opus`): measuring skill delta across model tiers.
+1. **30/30 Negative-Control Grader Calibration (`0` false passes):** Running [`evals/run_negative_controls.py`](evals/run_negative_controls.py) against Codex `gpt-5.6-luna` across all 30 outcome graders caught **`30 / 30` broken responses as `FAIL`** (`0` false passes, `0` errors), closing `STANDARDS.md` 5.4.
+2. **Continuous CI Mutation Suite (`20 / 20` killed on every push):** Rather than checking mutations once by hand, [`tests/test_mutations.py`](tests/test_mutations.py) injects **20 named single-rule mutants** across all 6 script-backed skills on every push (`ubuntu-24.04` and `windows-latest`) and asserts a `100%` kill rate.
+3. **Cross-Harness Confound Discovery on Codex CLI (`evals/RESULTS.md` Run 4):** Running the A/B suite on Codex CLI (`gpt-5.6-luna`) exposed two real harness differences: (a) a global MCP server (`gpd-skills:get_skill`) hijacked skill lookups until isolated with `--disable hooks` and per-server disable flags (`tok_with` dropped from `35,972` to `15,977`), and (b) Codex loads `.agents/skills/<name>/SKILL.md` via shell reads (`sed`/`cat`) rather than a dedicated `Skill` tool. In the completed clean-room slice (`media-delivery-gates` + `win-wsl-shell`, `10` should-trigger + `4` near-miss cases before ChatGPT quota hit), clean-room `codex-skill-read` jumped from `-0.10` (`4/30` triggers) to **`+0.20` (`4/10` triggers, `0/4` false triggers)**, with `media-delivery-gates` hitting **`1.00` vs `0.60` (`+0.40`)**.
+4. **7 Deterministic Clean-Room Execution Benchmarks (`benchmarks/RESULTS.md`):** Because read-only planning evals never run scripts, [`benchmarks/tasks.py`](benchmarks/tasks.py) tests an autonomous agent in real broken workspaces graded solely by untouched clean-room oracles (zero LLM judge) plus SHA-256 anti-gaming checks on `.agents/skills/`. CI proves `0/7` broken baselines pass and `7/7` golden fixes pass; a live Codex CLI (`gpt-5.6-luna`) run scored **`5/7` with skills vs `4/7` without** (`7/7` tamper-clean), highlighted by `bench-retro-mixed-logs` (`PASS` via `mine_transcript.py` vs `FAIL` without skills) and `bench-media-hot-aac` (where `gate_deliverable.py` drove exact `-14.0 LUFS / -7.8 dBTP` normalization vs `-5.5 LUFS` without).
+5. **Dual-OS & 3-Harness Portability:** Ported all `.sh` helpers to Python 3 stdlib (`gate_deliverable.py`, `contact_sheet.py`, `progress_sheet.py`, `waitfor.py` with native Win32 `ctypes` process snapshots), added `--runtime claude|codex|antigravity|all` to `mine_transcript.py`, and shipped [`.antigravity-plugin/plugin.json`](.antigravity-plugin/plugin.json) alongside Ubuntu + Windows CI. *(Claude Code `Haiku/Sonnet/Opus` `claude plugin eval` sweeps remain queued behind `claude auth login`.)*
 
 ---
 

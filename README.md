@@ -2,26 +2,40 @@
 
 [![ci](https://github.com/KiranMohan-92/claude-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/KiranMohan-92/claude-skills/actions/workflows/ci.yml)
 
-A Claude Code plugin marketplace with one plugin, **`agent-ops`**: seven skills for running long, multi-step agent work reliably. Each skill was written after a logged failure in my own work, then generalised, versioned, tested and given evals.
+A cross-harness agent skills package (**`agent-ops`**) for **Claude Code**, **Antigravity**, and **Codex CLI**: seven skills for running long, multi-step agent work reliably. Each skill was written after a logged failure in my own work, then generalised, versioned, tested across Linux and Windows, and given evals.
 
 > **Field Report:** [We Turned a 1,200-Line Agent Failure Ledger Into 7 Skills and A/B-Tested Them](FIELD_REPORT.md) — mutation-checked scripts (`20` planted bugs caught on `gate_page.py`), 44-case A/B evals (`+0.56` when loaded vs `+0.07` when idle), negative-control grader calibration, and quantitative proxy-drift auditing (`Kendall's τ: 0.10 → 0.97`).
 
 | Skill | Version | What it prevents | Scripts and tests |
 |---|---|---|---|
-| [`media-delivery-gates`](skills/media-delivery-gates/SKILL.md) | 0.9.1 | Delivering a video whose encoded audio peaks above the ceiling, or with a continuity error nobody looked for. | `gate_deliverable.sh`, `contact_sheet.sh`; CI proves a +0.6 dBTP AAC clip fails and a clean clip passes. |
-| [`long-job-updates`](skills/long-job-updates/SKILL.md) | 0.9.0 | Users chasing status ("And?") during long renders, batches and scrapes. | `waitfor.sh` (bounded, can't match itself), `progress_sheet.sh`. |
-| [`win-wsl-shell`](skills/win-wsl-shell/SKILL.md) | 0.9.0 | Quoting, path-conversion, line-ending and wait failures between Git Bash, PowerShell and WSL. | Rules only; each traces to a logged failure. |
-| [`daily-retro`](skills/daily-retro/SKILL.md) | 0.10.0 | Repeating yesterday's friction. Mines transcripts into a digest and drafts skills and rules from it. | `mine_transcript.py` with pytest; skips automated (SDK, agent-to-agent) prompts. |
-| [`codex-delegate`](skills/codex-delegate/SKILL.md) | 0.10.1 | Delegating to Codex CLI and getting nothing back: dead lanes reported as running, empty reviews read as "no findings", review loops that never converge. | `codex_run.sh` (probe, detached launch, PID status, diff scope), `review_loop.py` (verdict, pinning, stop rule); tested against a fake `codex`. |
+| [`media-delivery-gates`](skills/media-delivery-gates/SKILL.md) | 0.10.0 | Delivering a video whose encoded audio peaks above the ceiling, or with a continuity error nobody looked for. | `gate_deliverable.py`, `contact_sheet.py` (+ `.sh` POSIX shims); CI proves a +0.6 dBTP AAC clip fails and a clean clip passes. |
+| [`long-job-updates`](skills/long-job-updates/SKILL.md) | 0.10.0 | Users chasing status ("And?") during long renders, batches and scrapes. | `waitfor.py` (bounded, ancestry-safe on Linux & Windows), `progress_sheet.py` (+ `.sh` shims). |
+| [`win-wsl-shell`](skills/win-wsl-shell/SKILL.md) | 0.10.0 | Quoting, path-conversion, line-ending and wait failures between Git Bash, PowerShell and WSL. | Rules only; each traces to a logged failure. |
+| [`daily-retro`](skills/daily-retro/SKILL.md) | 0.11.0 | Repeating yesterday's friction. Mines Claude Code, Codex, and Antigravity transcripts into a digest and drafts skills and rules from it. | `mine_transcript.py` (`--runtime claude\|codex\|antigravity\|all`) with pytest; skips automated (SDK, subagent, agent-to-agent) prompts. |
+| [`codex-delegate`](skills/codex-delegate/SKILL.md) | 0.11.0 | Delegating to Codex CLI and getting nothing back: dead lanes reported as running, empty reviews read as "no findings", review loops that never converge. | `codex_run.sh` (probe, detached launch, PID status, diff scope), `review_loop.py` (verdict, pinning, stop rule); tested against a fake `codex`. |
 | [`page-delivery-gates`](skills/page-delivery-gates/SKILL.md) | 0.12.0 | Handing over a web page that breaks for some viewers: wider than a phone screen only while something animates in, blank or still moving with reduced motion on, dead without WebGL. Also stops the check itself inventing defects (a "black" canvas, holes in the screenshot). | `gate_page.py` loads the page at desktop and phone width three ways (normal, reduced motion, WebGL refused) and writes contact sheets; tested in a real headless browser on fixture pages, one per incident. |
-| [`parallel-lanes`](skills/parallel-lanes/SKILL.md) | 0.10.0 | Fanning out work that isn't independent, running the machine out of RAM or disk, "green" lanes that break main, and cleanup that deletes a live worktree. Starts with whether to fan out at all. | `lane_overlap.py`, `lane_preflight.py`, `lane_integrate.py`, `worktree_safe_remove.py`; tested on real repos and worktrees. |
+| [`parallel-lanes`](skills/parallel-lanes/SKILL.md) | 0.11.0 | Fanning out work that isn't independent, running the machine out of RAM or disk, "green" lanes that break main, and cleanup that deletes a live worktree. Starts with whether to fan out at all. | `lane_overlap.py`, `lane_preflight.py`, `lane_integrate.py`, `worktree_safe_remove.py`; tested on real repos and worktrees. |
 
 ## Install
 
+### Claude Code
 ```text
 /plugin marketplace add KiranMohan-92/claude-skills
 /plugin install agent-ops@kiranmohan-skills
 ```
+
+### Antigravity
+Includes [`.antigravity-plugin/plugin.json`](.antigravity-plugin/plugin.json) (`agent-ops`):
+```bash
+git clone https://github.com/KiranMohan-92/claude-skills.git ~/.gemini/config/plugins/agent-ops
+```
+Or copy/symlink `skills/*` into your workspace `.agents/skills/` (or `~/.gemini/config/skills/`).
+
+### Codex CLI
+```bash
+npx skills add KiranMohan-92/claude-skills
+```
+Or copy/symlink `skills/*` into `.agents/skills/` (project) or `~/.agents/skills/` (global). Note: `codex-delegate` is for delegating *to* Codex from another agent and will not self-trigger inside Codex.
 
 ### Pin it for a team
 The plugin's version lives in `plugin.json`, and each release is tagged (`v0.9.0`, `v0.10.0`, `v0.10.1`, `v0.11.0`, `v0.11.1`, `v0.12.0`, …). Point the marketplace at a tag or a full commit SHA so nobody gets an update before it's reviewed. `enabledPlugins` alone doesn't pin a version. In managed or project settings:
@@ -48,11 +62,13 @@ Every push runs [CI](.github/workflows/ci.yml):
 | Anthropic's `quick_validate.py` (pinned commit of `anthropics/skills`) | Frontmatter: name, description length, allowed keys |
 | `claude plugin validate` (pinned CLI version) | `plugin.json` and `marketplace.json` |
 | `shellcheck -S warning` | Every shell script |
-| `tests/test_structure.py` | Versions match changelogs; no personal paths or credential patterns anywhere in the repo; LF endings; referenced scripts exist; eval coverage per skill |
-| `pytest` with ffmpeg fixtures, a fake `codex`, real temporary git repos and worktrees, and fixture pages in headless Chromium | Script behaviour, including the scripted incidents (a +0.6 dBTP AAC file, a wait that matched its own command line, a job killed when its session hung up, an empty review, a worktree removed under a live process, a page that overflows a phone screen only after scrolling, a view that loses its text when WebGL is refused). Each regression test was checked by breaking the code and confirming it fails. |
+| `tests/test_structure.py` | Versions match changelogs; `.claude-plugin` and `.antigravity-plugin` agree; no personal paths or credential patterns; LF endings; referenced scripts exist; eval coverage per skill |
+| `tests/test_mutations.py` | **Continuous CI mutation gate:** injects 20 named single-rule bugs across all 6 script-backed skills and asserts 100% kill rate on every push |
+| `tests/test_benchmarks_oracle.py` | **7 clean-room execution benchmark oracles** (`benchmarks/tasks.py`): proves broken baselines fail `0/7` and golden fixes pass `7/7` with SHA-256 anti-gaming checks |
+| `pytest` across **Ubuntu + Windows** (`ffmpeg` fixtures, fake `codex`, real git worktrees, headless Chromium) | Cross-platform script behaviour on both `ubuntu-24.04` and `windows-latest` |
 | Eval cases match `evals/build_cases.py` | No hand-edited drift in the eval suite |
 
-[`STANDARDS.md`](STANDARDS.md) is the rubric behind these checks, written so another engineer can grade a skill in 15 minutes.
+[`STANDARDS.md`](STANDARDS.md) is the rubric behind these checks, written so another engineer can grade a skill in 15 minutes. Live clean-room execution benchmark results live in [`benchmarks/RESULTS.md`](benchmarks/RESULTS.md).
 
 ## Evals
 
@@ -83,12 +99,14 @@ When a skill fires in at least 2 of 3 runs, the mean gain is +0.56. When it neve
 ## Layout
 
 ```text
-.claude-plugin/     plugin.json (version) + marketplace.json
-skills/<name>/      SKILL.md, CHANGELOG.md, scripts/
-evals/              build_cases.py + one folder per case (prompt.md, graders/)
-tests/              pytest: scripts, fixtures, packaging rules
-STANDARDS.md        the skill rubric
-FIELD_REPORT.md     empirical write-up: ledger → scripts, A/B evals & proxy drift
+.claude-plugin/       Claude Code plugin.json (version) + marketplace.json
+.antigravity-plugin/  Antigravity plugin.json manifest
+skills/<name>/        SKILL.md, CHANGELOG.md, scripts/
+evals/                build_cases.py, run_ab_eval.py, run_negative_controls.py, 44 cases
+benchmarks/           7 clean-room E2E workspace tasks + oracle/harness runner
+tests/                pytest: scripts, 20 CI mutants, benchmark oracles, packaging rules
+STANDARDS.md          the skill rubric
+FIELD_REPORT.md       empirical write-up: ledger → scripts, A/B evals, benchmarks & proxy drift
 ```
 
 ## License

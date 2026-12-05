@@ -1,5 +1,8 @@
 # Changelog: parallel-lanes
 
+## 0.11.0 (2026-12-05)
+- Documented harness-neutral worktree paths (`.worktrees`, `.agents/worktrees`, `.claude/worktrees`) while preserving `--worktree-dir` backwards compatibility.
+
 ## 0.10.0 (2026-10-25)
 - First release. Built from one game project's 22 named worktree lanes and 104 merges, which produced 11 logged failures, plus lane work on two other projects.
 - Section 0 applies Anthropic's guidance on folding subagents into the main loop: split by context, fold coupled work, return compact results.

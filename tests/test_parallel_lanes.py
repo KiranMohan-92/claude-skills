@@ -74,6 +74,21 @@ def test_preflight_fails_when_worktrees_are_not_ignored(repo):
 def fake_npx(tmp_path, answer, js_answer=None):
     """A stand-in for `npx --no-install prettier --file-info PATH` that prints what prettier would.
     js_answer, when set, is the answer for .js/.jsx/.mjs/.cjs probes (a config that covers only some types)."""
+    if os.name == "nt":
+        py_helper = tmp_path / "fake_npx.py"
+        js = answer if js_answer is None else js_answer
+        if answer is None:
+            py_helper.write_text("import sys; sys.exit(1)\n")
+        else:
+            py_helper.write_text(
+                "import sys\n"
+                "f = sys.argv[-1]\n"
+                f"a = {js!r} if f.endswith(('.js', '.jsx', '.mjs', '.cjs')) else {answer!r}\n"
+                "print('{\"ignored\": ' + a + ', \"inferredParser\": null}')\n"
+            )
+        p = tmp_path / "npx.cmd"
+        p.write_text(f'@echo off\r\n"{sys.executable}" "{py_helper}" %*\r\n')
+        return p
     p = tmp_path / "npx"
     if answer is None:
         p.write_text("#!/usr/bin/env bash\nexit 1\n")
@@ -393,6 +408,7 @@ def test_remove_on_wsl_needs_windows_processes_checked(repo, tmp_path):
     assert py("worktree_safe_remove.py", *common, "--windows-processes-checked").returncode == 0
 
 
+@needs_proc
 def test_uninspectable_own_process_is_not_treated_as_safe(tmp_path):
     sys.path.insert(0, str(S))
     import worktree_safe_remove as W

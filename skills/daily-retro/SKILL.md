@@ -1,10 +1,10 @@
 ---
 name: daily-retro
-description: Defines the transcript-mining methodology, diagnosis rubric, and drafting workflow for a self-improvement retro over Claude Code session transcripts. Load this skill whenever planning, outlining, or running a retro, a session review, "what went wrong", "how could we do better", "build skills from this session", or an end-of-day review—even before running any commands—so the plan uses transcript mining, cause-based clustering, secret redaction, and draft-first hand-off rather than improvising from memory.
+description: Defines the transcript-mining methodology, diagnosis rubric, and drafting workflow for a self-improvement retro over agent session transcripts (Claude Code, Codex CLI, or Antigravity). Load this skill whenever planning, outlining, or running a retro, a session review, "what went wrong", "how could we do better", "build skills from this session", or an end-of-day review—even before running any commands—so the plan uses transcript mining, cause-based clustering, secret redaction, and draft-first hand-off rather than improvising from memory.
 license: MIT
-compatibility: Needs Python 3.9+. Reads Claude Code transcripts from ~/.claude/projects.
+compatibility: Needs Python 3.9+. Reads Claude Code (~/.claude/projects), Codex (~/.codex/sessions), or Antigravity (~/.gemini/antigravity/brain) transcripts.
 metadata:
-  version: 0.10.0
+  version: 0.11.0
 ---
 
 # Daily retro
@@ -15,10 +15,10 @@ Goal: every day starts from a better setup than the last. The evidence comes fro
 
 ## 1. Mine
 ```bash
-python -I scripts/mine_transcript.py --since 24 --out retro_digest.md
+python -I scripts/mine_transcript.py --runtime claude --since 24 --out retro_digest.md
 ```
 (`scripts/` is in this skill's folder; write the digest to a scratch location.)
-- By default it reads every transcript modified in the last 24 h across `~/.claude/projects`. Pass `--project-dir` for one project, or `.jsonl` paths for specific sessions.
+- Pass `--runtime claude|codex|antigravity|all` (default `claude`), `--format auto|claude|codex|antigravity`, `--project-dir` for one folder, or explicit `.jsonl` paths for specific sessions.
 - The digest has stats, status nudges (the user chasing progress), corrections, interrupts, tool-error signatures and every user message.
 - Read the whole digest. For anything unclear, search the transcript around that timestamp. Don't guess.
 
@@ -27,11 +27,11 @@ For each friction point:
 - **What happened:** timestamp, short quote, cost (time, credits, a redo).
 - **Cause:** a mechanism, not the symptom. Cluster points with one cause: ten "And?" messages are one cause (no update contract).
 - **Better for the user:** something concrete, e.g. give references before generation, say "remove X" rather than "unless…", keep enough disk free.
-- **Better for Claude:** a concrete behaviour change.
+- **Better for the agent:** a concrete behaviour change.
 
 ## 3. Choose one home for each fix
 - **A skill** (new or sharpened): a repeatable workflow with steps, scripts or gotchas. Check existing skills first and sharpen one before adding a near-duplicate.
-- **A one-line rule:** project `CLAUDE.md` or memory.
+- **A one-line rule:** project `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or memory.
 - **A failure log** (if the project keeps one): gate failures in a "what the check saw / mechanism / reusable pattern" format, append-only.
 - **Never edit gate scripts, thresholds, permissions or hooks yourself.** Flag them for the user.
 

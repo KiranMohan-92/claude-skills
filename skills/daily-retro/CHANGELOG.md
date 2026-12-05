@@ -1,5 +1,8 @@
 # Changelog: daily-retro
 
+## 0.11.0 (2026-12-05)
+- Added multi-runtime transcript mining (`--runtime claude|codex|antigravity|all`, `--format auto|claude|codex|antigravity`) in `mine_transcript.py` with automated-session filtering for Codex subagents and Antigravity non-explicit inputs; generalized instruction targets to `AGENTS.md` / `CLAUDE.md` / `GEMINI.md`.
+
 ## 0.10.0 (2026-11-25)
 - Trigger description sharpened after inspecting Run 2 eval traces (`evals/RESULTS.md`): in 9 of 9 should-trigger runs (`retro-end-of-day`, `retro-build-skills`, `retro-pasted-secret`), the model cited `agent-ops:daily-retro` by name in prose without invoking the `Skill` tool, because the old description opened with "Runs a self-improvement retro" and the eval prompt forbade running commands. The description now states that the skill holds the methodology, diagnosis rubric, and redaction rules needed when planning or outlining a retro as well as when executing it.
 

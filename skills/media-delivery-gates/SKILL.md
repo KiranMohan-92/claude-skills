@@ -2,9 +2,9 @@
 name: media-delivery-gates
 description: Final gates for a rendered video deliverable with an audio track (music videos, explainers, trailers, ads). Use before saying a render is done, before uploading or copying it anywhere, and after any re-render, remux or audio change. Gates the ENCODED file, not the master (both streams decode cleanly, frame count, A/V sync, integrated loudness, true peak after AAC), then runs a timestamped contact-sheet review of the changed sections and checks disk space before the hand-off. Not for audio-only files.
 license: MIT
-compatibility: Needs bash, ffmpeg and ffprobe (Linux, macOS or WSL). contact_sheet.sh uses awk only.
+compatibility: Needs Python 3.9+, ffmpeg and ffprobe (Linux, macOS or Windows). POSIX .sh shims delegate to the Python scripts.
 metadata:
-  version: 0.9.1
+  version: 0.10.0
 ---
 
 # Media delivery gates
@@ -17,9 +17,9 @@ So: gate the file the viewer will actually get, and treat a skipped step as a sk
 
 ## 1. Technical gate on the final encoded file
 ```bash
-bash scripts/gate_deliverable.sh <file.mp4> [--frames N] [--lufs -14] [--lufs-tol 1.0] [--max-tp -1.0] [--sync-tol 0.1]
+python scripts/gate_deliverable.py <file.mp4> [--frames N] [--lufs -14] [--lufs-tol 1.0] [--max-tp -1.0] [--sync-tol 0.1]
 ```
-(`scripts/` is in this skill's folder.) It decodes every packet of both streams (metadata can look fine while the video data is corrupt), prints resolution, fps, frame count, stream starts and durations, integrated loudness and true peak, then exits 0 (PASS), 1 (FAIL, each failure printed) or 2 (usage). When a container stores no stream durations (e.g. Matroska), it measures them from the packets; a value it can't measure is a failure, never an assumed zero.
+(`scripts/` is in this skill's folder; `gate_deliverable.sh` is a thin POSIX shim.) It decodes every packet of both streams (metadata can look fine while the video data is corrupt), prints resolution, fps, frame count, stream starts and durations, integrated loudness and true peak, then exits 0 (PASS), 1 (FAIL, each failure printed) or 2 (usage). When a container stores no stream durations (e.g. Matroska), it measures them from the packets; a value it can't measure is a failure, never an assumed zero.
 - **Loudness target:** pick it per destination and say which. −14 LUFS is the default (common streaming normalisation); music masters are often louder on purpose, so pass `--lufs` explicitly.
 - **Expected frames:** the edit's total. One frame fewer is accepted and reported, because `-shortest` trims the last frame to the audio.
 - **True peak above −1.0 dBTP after AAC:** first rule out a measurement or gain problem. Measure the master and the decoded file with the same true-peak meter (`ebur128=peak=true`), compare their integrated loudness, and check the chain for a gain stage (`loudnorm`, `volume`, a downmix, resampling). A rise of more than about 1.5 dB is unusual for AAC alone. If it really is codec overshoot, re-master with a lower ceiling (−3.0 dBTP on the WAV left enough headroom in the incident above) and remux with `-c:v copy`. Encoder flags (cutoff, coder, bitrate) were unreliable fixes, because the overshoot depends on the content.
@@ -27,7 +27,7 @@ bash scripts/gate_deliverable.sh <file.mp4> [--frames N] [--lufs -14] [--lufs-to
 
 ## 2. Visual review: changed sections densely, the whole piece sparsely
 ```bash
-bash scripts/contact_sheet.sh <video> <out.jpg> <start_s> <end_s> <step_s> [cols]
+python scripts/contact_sheet.py <video> <out.jpg> <start_s> <end_s> <step_s> [cols]
 ```
 - Sample each section changed in this version at 0.2–0.33 s steps, and the whole piece at about 4 s. Read every sheet.
 - Write one line per item for each changed section:

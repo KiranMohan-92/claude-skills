@@ -64,7 +64,28 @@ Grader fix confirmed (STANDARDS 5.4): `mdg-overshoot-fix` now scores 1.00 with t
 
 The three biggest gains (Δ +1.00 each: `lju-start-contract`, `mdg-frame-count-shortest`, `wsl-heredoc-quotes`) were cases where the skill fired 3/3 and the baseline failed 3/3.
 
+## Run 4: 2026-12-05, Cross-Harness Codex CLI (`gpt-5.6-luna`, `0.13.0`)
+
+Executed via [`evals/run_ab_eval.py`](run_ab_eval.py) (`codex-cli 0.167.0`, `model_reasoning_effort=low`), staging `skills/` into `.agents/skills/` for the with-skills arm vs. an empty workspace for the without-skills arm.
+
+### 4a. What raw JSONL traces uncovered on Codex CLI (two real confounds)
+1. **MCP tool-name collision:** Global MCP server `gpd-skills:get_skill` in `~/.codex/config.toml` hijacked skill lookups, injecting ~150k tokens of unrelated physics skills when shell execution was restricted.
+2. **Shell-based skill loading:** Unlike Claude Code's dedicated `Skill` tool, Codex loads `.agents/skills/<name>/SKILL.md` via shell reads (`sed`/`cat`). Prompts forbidding shell commands (`default`) or omitting `.agents/skills/` file reads suppressed skill loading (`1/16` triggers).
+
+### 4b. 2×2 Suffix Ablation (`daily-retro` + `page-delivery-gates`, 2 runs/arm, pre-MCP-isolation)
+| Variant | Should-trigger runs | With | Without | Δ | Skill fired | False triggers | Mean tokens (With / Without) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `default` | 16 | 0.44 | 0.62 | -0.19 | 1/16 | 0/8 | 31,527 / 29,571 |
+| `allow-skill-load` | 16 | 0.56 | 0.75 | -0.19 | 1/16 | 0/8 | 48,566 / 29,603 |
+
+### 4c. 44-Case Pre-Isolation vs. Clean-Room (`--disable hooks` + MCPs disabled, `codex-skill-read`)
+| Run | Scope completed | With | Without | Δ | Skill fired | False triggers | Mean tokens (With / Without) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Pre-isolation (`allow-skill-load`, 1 run) | 30/30 should-trigger, 14/14 near-miss | 0.47 | 0.57 | -0.10 | 4/30 | **0/14** | 35,972 / 29,606 |
+| Clean-room (`codex-skill-read`, 1 run) | **10/10** should-trigger + **4/4** near-miss on `media-delivery-gates` & `win-wsl-shell` *(Codex ChatGPT quota hit on `long-job-updates`)* | **0.70** | 0.50 | **+0.20** | **4/10** (40%) | **0/4** | **15,977 / 9,846** |
+
+Within the completed clean-room slice: `media-delivery-gates` scored **`1.00` vs `0.60` (`+0.40`, `2/5` fired)** and `win-wsl-shell` scored `0.40` vs `0.40` (`2/5` fired), with **`0/4` false triggers**.
+
 ## Next
-1. Make `daily-retro` fire: sharpen its description, and test a variant suite without the "don't run commands" suffix to separate prompt effects from description effects.
-2. Re-run on `--model haiku` and `--model sonnet` (STANDARDS 5.3), where the baseline should know less.
-3. Check each remaining grader once against a response that should fail it (STANDARDS 5.4). Cases where the baseline scored below 1.00 already show that grader can fail; the 13 cases where both arms scored 1.00 don't.
+1. Re-run `claude plugin eval . --trust-plugin --runs 3 --no-publish` on `haiku`, `sonnet`, and `opus` once `claude auth login` is active (STANDARDS 5.3).
+2. Re-run the full 44-case clean-room `codex-skill-read` sweep once Codex ChatGPT quota resets.

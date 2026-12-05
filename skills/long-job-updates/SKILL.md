@@ -2,9 +2,9 @@
 name: long-job-updates
 description: Keeps the user informed during any job that runs longer than about 5 minutes (renders, upscales, training runs, generation batches, uploads, long test suites, scrapes). Use when starting a background command or a multi-step pipeline whose end is more than a few minutes away, and whenever the user asks "and?", "any update?", "still waiting" or "show me progress". Covers the up-front ETA contract, the check-in cadence, visible progress proof, and bounded waiting without blocked sleeps.
 license: MIT
-compatibility: waitfor.sh needs bash and /proc (Linux or WSL). progress_sheet.sh needs ffmpeg.
+compatibility: waitfor.py needs Python 3.9+ (Linux, macOS or Windows; waitfor.sh is a POSIX shim). progress_sheet.py needs Python 3.9+ and ffmpeg.
 metadata:
-  version: 0.9.0
+  version: 0.10.0
 ---
 
 # Long-job updates
@@ -21,16 +21,16 @@ In one measured session the user had to chase status 10 times; 13% of their mess
 - Run the job as a harness-tracked background task. A job started with `&` inside a one-off shell can die with that shell.
 - **Write results incrementally** and log progress. A batch that saves only at the end hides a stall and loses everything on a kill.
 - **Check-in cadence:** every 15–20 min, or at each step boundary, whichever comes first. Each check-in is 1–2 lines: step done, step running, % or measured rate, updated finish time.
-- **Show, don't tell:** at least once per long job, send visual or concrete proof: a contact sheet of fresh output (`scripts/progress_sheet.sh`), a still, a sample of rows.
+- **Show, don't tell:** at least once per long job, send visual or concrete proof: a contact sheet of fresh output (`python scripts/progress_sheet.py`), a still, a sample of rows.
 - **If an ETA slips by more than 25%**, give the new time and the reason before the user notices.
 
 ## 3. Waiting correctly
 - Don't `sleep N; check` in a tool call. Many harnesses block long sleeps, and a fixed sleep either wastes time or misses the event.
-- Use `scripts/waitfor.sh` (in this skill's folder). It returns within about 9.5 minutes, when a process is gone, a file appears or a log line matches, and prints a status line. Call it repeatedly; each call is a check-in opportunity.
+- Use `scripts/waitfor.py` (in this skill's folder; `waitfor.sh` is a POSIX shim). It returns within about 9.5 minutes, when a process is gone, a file appears or a log line matches, and prints a status line. Call it repeatedly; each call is a check-in opportunity.
   ```bash
-  bash scripts/waitfor.sh --gone render_v5.sh --status "tail -2 render.log"
+  python scripts/waitfor.py --gone render_v5.sh --status "tail -2 render.log"
   ```
-- `waitfor.sh` brackets the pattern (`[r]ender…`) and skips its own ancestors, so `pgrep -f` can't match the waiting command itself. That self-match once made a finished job look like it was running forever.
+- `waitfor.py` skips its own process ancestry, so it can't match the waiting command itself. That self-match once made a finished job look like it was running forever.
 - Before an overnight job, keep the machine awake if the harness offers a way to, and say whether it must stay on mains power.
 
 ## 4. When it finishes

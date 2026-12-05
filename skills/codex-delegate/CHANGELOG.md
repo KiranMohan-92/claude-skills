@@ -1,5 +1,8 @@
 # Changelog: codex-delegate
 
+## 0.11.0 (2026-12-05)
+- Clarified harness-agnostic delegation from any primary agent (Claude Code, Antigravity, etc.) to Codex CLI, and explicitly excluded self-triggering when already running inside Codex CLI.
+
 ## 0.10.1 (2026-10-27)
 - `status`: a job that records its exit status and ends between the first check and `ps` is now judged by that record, not reported as killed. This race made a test fail in 2 of 11 full-suite runs.
 - The wrapper writes the exit record to a temporary file and renames it, so `status` never reads a half-written one. That window is too short to hit reliably, so it has no test.

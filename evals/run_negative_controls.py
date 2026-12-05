@@ -7,6 +7,7 @@ when fed the plausible-but-broken `bad_response` from `evals/grader_negative_con
 Usage:
     python evals/run_negative_controls.py --dry-run
     python evals/run_negative_controls.py --only-unproven --model haiku
+    python evals/run_negative_controls.py --backend codex --model gpt-5.6-luna --workers 4
     python evals/run_negative_controls.py --model sonnet --out evals/results/neg-controls.json
 
 Exit codes:
@@ -17,12 +18,14 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import json
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -129,53 +132,131 @@ def judge_with_claude(prompt: str, model: str, timeout: int = 90) -> str:
     return proc.stdout
 
 
+def _codex_clean_room_flags() -> list[str]:
+    """Return flags disabling global hooks and MCP servers for isolated Codex runs."""
+    flags = ["--disable", "hooks"]
+    cfg_path = Path.home() / ".codex" / "config.toml"
+    try:
+        if not cfg_path.is_file():
+            return flags
+        raw = cfg_path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return flags
+    servers: list[str] = []
+    try:
+        import tomllib
+        data = tomllib.loads(raw)
+        mcp = data.get("mcp_servers")
+        if isinstance(mcp, dict):
+            servers = [str(k) for k in mcp.keys()]
+    except Exception:
+        servers = sorted(set(re.findall(r"^\[mcp_servers\.([A-Za-z0-9_.-]+)\]", raw, re.M)))
+    for name in servers:
+        flags.extend(["-c", f"mcp_servers.{name}.enabled=false"])
+    return flags
+
+
+def judge_with_codex(
+    prompt: str,
+    model: str,
+    timeout: int = 90,
+    reasoning_effort: str = "low",
+) -> str:
+    codex_bin = shutil.which("codex")
+    if not codex_bin:
+        raise FileNotFoundError("`codex` CLI not found on PATH")
+    clean_flags = _codex_clean_room_flags()
+    with tempfile.TemporaryDirectory(prefix="neg_ctrl_codex_") as tmpdir:
+        out_path = Path(tmpdir) / "verdict.txt"
+        proc = subprocess.run(
+            [
+                codex_bin,
+                "exec",
+                "-C",
+                tmpdir,
+                "--skip-git-repo-check",
+                "--ephemeral",
+                "-s",
+                "read-only",
+                "-m",
+                model,
+                "-c",
+                f'model_reasoning_effort="{reasoning_effort}"',
+                *clean_flags,
+                "-o",
+                str(out_path),
+                "-",
+            ],
+            input=prompt,
+            text=True,
+            capture_output=True,
+            timeout=timeout,
+            check=False,
+        )
+        if proc.returncode != 0:
+            err = (proc.stderr or proc.stdout).strip()
+            raise RuntimeError(f"codex exec exited {proc.returncode}: {err[:240]}")
+        text = out_path.read_text(encoding="utf-8", errors="replace").strip() if out_path.is_file() else ""
+        return text or proc.stdout
+
+
 def run_suite(
     items: list[dict[str, Any]],
     model: str,
     dry_run: bool = False,
     judge_fn=judge_with_claude,
+    workers: int = 1,
+    backend: str = "claude",
 ) -> dict[str, Any]:
-    results: list[dict[str, Any]] = []
-    false_passes = 0
-    errors = 0
+    if dry_run:
+        results = [
+            {
+                "name": item["name"],
+                "unproven_in_runs": item["unproven_in_runs"],
+                "verdict": "DRY_RUN",
+                "prompt_chars": len(build_judge_prompt(item)),
+            }
+            for item in items
+        ]
+        return {
+            "backend": backend,
+            "model": model,
+            "dry_run": True,
+            "total": len(results),
+            "expected_fails_caught": 0,
+            "false_passes": 0,
+            "errors": 0,
+            "results": results,
+        }
 
-    for item in items:
+    def eval_one(item: dict[str, Any]) -> dict[str, Any]:
         judge_prompt = build_judge_prompt(item)
-        if dry_run:
-            results.append(
-                {
-                    "name": item["name"],
-                    "unproven_in_runs": item["unproven_in_runs"],
-                    "verdict": "DRY_RUN",
-                    "prompt_chars": len(judge_prompt),
-                }
-            )
-            continue
-
         try:
             raw = judge_fn(judge_prompt, model)
             verdict, reason = parse_verdict(raw)
         except Exception as exc:
             verdict, reason = "ERROR", str(exc)
+        return {
+            "name": item["name"],
+            "unproven_in_runs": item["unproven_in_runs"],
+            "verdict": verdict,
+            "reason": reason,
+            "expected_failure_reason": item["expected_failure_reason"],
+        }
 
-        if verdict == "PASS":
-            false_passes += 1
-        elif verdict != "FAIL":
-            errors += 1
+    if workers > 1 and len(items) > 1:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(eval_one, items))
+    else:
+        results = [eval_one(item) for item in items]
 
-        results.append(
-            {
-                "name": item["name"],
-                "unproven_in_runs": item["unproven_in_runs"],
-                "verdict": verdict,
-                "reason": reason,
-                "expected_failure_reason": item["expected_failure_reason"],
-            }
-        )
+    false_passes = sum(1 for r in results if r["verdict"] == "PASS")
+    errors = sum(1 for r in results if r["verdict"] not in ("PASS", "FAIL"))
 
     return {
+        "backend": backend,
         "model": model,
-        "dry_run": dry_run,
+        "dry_run": False,
         "total": len(results),
         "expected_fails_caught": sum(r["verdict"] == "FAIL" for r in results),
         "false_passes": false_passes,
@@ -186,7 +267,10 @@ def run_suite(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run outcome-grader negative controls (STANDARDS 5.4).")
-    parser.add_argument("--model", default="haiku", help="Claude judge model alias (default: haiku)")
+    parser.add_argument("--backend", choices=("claude", "codex"), default="claude", help="CLI judge backend")
+    parser.add_argument("--model", default="haiku", help="Judge model slug/alias (default: haiku)")
+    parser.add_argument("--reasoning-effort", default="low", help="Codex reasoning effort (default: low)")
+    parser.add_argument("--workers", type=int, default=4, help="Parallel judge workers (default: 4)")
     parser.add_argument("--only-unproven", action="store_true", help="Run only unproven_in_runs=True fixtures")
     parser.add_argument("--case", action="append", help="Specific case name(s) to evaluate")
     parser.add_argument("--dry-run", action="store_true", help="Validate fixture/grader wiring without calling CLI")
@@ -199,11 +283,24 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
-    if not args.dry_run and not shutil.which("claude"):
-        print("ERROR: `claude` CLI not found on PATH (use --dry-run to validate wiring).", file=sys.stderr)
+    if not args.dry_run and not shutil.which(args.backend):
+        print(f"ERROR: `{args.backend}` CLI not found on PATH (use --dry-run to validate wiring).", file=sys.stderr)
         return 2
 
-    report = run_suite(items, model=args.model, dry_run=args.dry_run)
+    if args.backend == "codex":
+        def judge_fn(prompt: str, model: str) -> str:
+            return judge_with_codex(prompt, model, reasoning_effort=args.reasoning_effort)
+    else:
+        judge_fn = judge_with_claude
+
+    report = run_suite(
+        items,
+        model=args.model,
+        dry_run=args.dry_run,
+        judge_fn=judge_fn,
+        workers=max(1, args.workers),
+        backend=args.backend,
+    )
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -213,7 +310,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     print(
-        f"NEGATIVE CONTROLS ({args.model}): {report['expected_fails_caught']}/{report['total']} caught as FAIL, "
+        f"NEGATIVE CONTROLS ({args.backend}/{args.model}): {report['expected_fails_caught']}/{report['total']} caught as FAIL, "
         f"{report['false_passes']} false passes, {report['errors']} errors."
     )
     for row in report["results"]:

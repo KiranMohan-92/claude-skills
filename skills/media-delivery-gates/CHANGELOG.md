@@ -1,5 +1,8 @@
 # Changelog: media-delivery-gates
 
+## 0.10.0 (2026-12-05)
+- Ported `gate_deliverable.sh` and `contact_sheet.sh` to cross-platform Python 3 stdlib (`gate_deliverable.py`, `contact_sheet.py`), including Windows `drawtext` fontfile fallback; kept `.sh` files as thin POSIX shims.
+
 ## 0.9.1 (2026-10-25)
 - When the encoded true peak is over the limit, diagnose first: same meter on the master and the decoded file, compare loudness, and look for a gain stage before re-mastering.
   - In eval run 1, both the with-plugin and baseline answers did this and the old guidance didn't. A rise of more than about 1.5 dB is unusual for AAC alone.

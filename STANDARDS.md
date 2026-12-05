@@ -43,6 +43,7 @@ Grade each criterion A (strong), B (adequate), C (weak) or D (absent). A skill s
 | 4.3 | **Tested, including the incident.** Each script has tests, and at least one test reproduces the original failure (the +0.6 dBTP clip must fail; a finished job must not look like it's still running). Each such test is checked once by breaking the code and confirming the test fails. | yes | CI (pytest), Review (mutation check) |
 | 4.4 | **Lint clean.** Shell passes `shellcheck -S warning`; no unexplained constants. | yes | CI |
 | 4.5 | **Every referenced script exists.** | yes | CI |
+| 4.6 | **Continuous mutation gate.** At least one named single-rule mutant per fragile check is injected in `tests/test_mutations.py` and confirmed killed in CI (`100%` kill rate). | yes (1.0.0+) | CI (`pytest tests/test_mutations.py`) |
 
 ## 5. Outcomes
 
@@ -51,7 +52,8 @@ Grade each criterion A (strong), B (adequate), C (weak) or D (absent). A skill s
 | 5.1 | **Outcome evals.** At least 2 cases per skill where an LLM grader checks the behaviour the skill should produce, scored in both arms. | yes | Eval |
 | 5.2 | **Measured against a baseline.** Run with and without the plugin; report the delta per skill, not just a pass rate. | before 1.0.0, then every minor release | Eval (`--ablation with-without`) |
 | 5.3 | **Across models.** Run the suite on Haiku, Sonnet and Opus before a minor release; note where a model needs the skill most. | recommended | Eval (`--model`) |
-| 5.4 | **Graders that can fail.** Each grader is checked once against a response that should fail it. | before 1.0.0 | Review |
+| 5.4 | **Graders that can fail.** Each grader is checked once against a response that should fail it (`evals/run_negative_controls.py`, `0` false passes). | before 1.0.0 | Eval / CI runner |
+| 5.5 | **Clean-room execution benchmark.** At least 1 deterministic end-to-end workspace task per skill (`benchmarks/`), graded by an untouched oracle with SHA-256 anti-gaming verification on skill files. | yes (1.0.0+) | CI (oracle) + Harness run |
 
 ## 6. Versioning and release
 

@@ -1,10 +1,10 @@
 ---
 name: codex-delegate
-description: Delegates work from Claude Code to OpenAI's Codex CLI, as a reviewer (verifier) or a self-contained implementation lane, and gets a verified result back. Use when the user says "use codex", "offload to codex", "run a codex review", "merge once codex is clean", "get a second opinion", or when a diff needs an independent review before commit. Probes the transport first, launches detached so the job outlives the shell, refuses oversized or line-ending-churned diffs, treats an empty result as a failure, and stops review loops that keep finding new problems. Not for questions about OpenAI APIs or for tasks Claude should do in its own loop.
+description: Delegates work from another coding agent (Claude Code, Antigravity, etc.) to OpenAI's Codex CLI, as a reviewer (verifier) or a self-contained implementation lane, and gets a verified result back. Use when the user says "use codex", "offload to codex", "run a codex review", "merge once codex is clean", "get a second opinion", or when a diff needs an independent review before commit. Probes the transport first, launches detached so the job outlives the shell, refuses oversized or line-ending-churned diffs, treats an empty result as a failure, and stops review loops that keep finding new problems. Not for questions about OpenAI APIs, for tasks the primary agent should do in its own loop, or when already running inside Codex CLI.
 license: MIT
 compatibility: Needs the Codex CLI (codex-cli 0.159 or later for current models), bash, curl, git, ps, coreutils timeout and util-linux setsid, so Linux or WSL (on Windows, run Codex inside WSL; macOS needs those GNU tools installed). review_loop.py needs Python 3.9+.
 metadata:
-  version: 0.10.1
+  version: 0.11.0
 ---
 
 # Codex delegate

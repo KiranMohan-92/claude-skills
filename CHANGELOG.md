@@ -2,6 +2,19 @@
 
 The plugin version moves when any skill changes. Each skill also keeps its own `metadata.version` and `CHANGELOG.md`.
 
+## 1.0.0 (2026-12-05)
+- **Continuous CI mutation gate (`tests/test_mutations.py`):** 20 named single-rule mutants across all 6 script-backed skills (`100%` kill rate enforced in CI on every push).
+- **7 clean-room E2E execution benchmarks (`benchmarks/`):** deterministic workspace tasks with untouched oracles and SHA-256 anti-gaming checks (`0/7` broken baseline, `7/7` golden fix), plus live Codex CLI benchmark results in `benchmarks/RESULTS.md` (`5/7` with skills vs `4/7` without, `7/7` tamper-clean).
+- **Live empirical calibration & cross-harness A/B (`evals/GRADER_AUDIT.md`, `evals/RESULTS.md`):** `30/30` outcome graders verified to fail broken responses (`0` false passes) on Codex `gpt-5.6-luna`; added `evals/run_ab_eval.py` with clean-room MCP/hook isolation and token-cost telemetry.
+- Updated `STANDARDS.md` (Criteria 4.6 & 5.5) and `FIELD_REPORT.md`.
+
+## 0.13.0 (2026-12-05)
+- **Cross-harness portability (Claude Code + Antigravity + Codex CLI):**
+  - Ported `gate_deliverable.sh`, `contact_sheet.sh`, `progress_sheet.sh`, and `waitfor.sh` to pure Python 3 stdlib (including Windows `drawtext` fontfile fallback and Win32 `ctypes` process snapshots), keeping `.sh` files as thin POSIX shims.
+  - Added multi-runtime transcript mining (`--runtime claude|codex|antigravity|all`, `--format auto|claude|codex|antigravity`) to `daily-retro/scripts/mine_transcript.py`.
+  - Added `.antigravity-plugin/plugin.json` (checked against `.claude-plugin/plugin.json` in `tests/test_structure.py`) and updated all `SKILL.md`s + `README.md` with 3-harness install docs.
+  - Upgraded `.github/workflows/ci.yml` to a dual-OS matrix (`ubuntu-24.04` + `windows-latest`).
+
 ## 0.12.0 (2026-11-25)
 - `daily-retro` 0.10.0 and `page-delivery-gates` 0.12.0: trigger descriptions sharpened after trace analysis of Run 2 and Run 3 showed models naming skills in prose (9/9 on `daily-retro`, 3/3 on `pdg-overflow-hidden-on-body`) without invoking the `Skill` tool when prompts forbid running commands.
 - `evals/build_cases.py`: added opt-in `--variant allow-skill-load` (default output unchanged) to isolate prompt-suffix suppression from description quality.

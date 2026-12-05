@@ -60,3 +60,26 @@ jobs:
 
       - name: pytest (scripts, ffmpeg and browser fixtures, packaging rules)
         run: python -m pytest -q tests
+
+  windows-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
+
+      - name: Install test dependencies
+        shell: pwsh
+        run: |
+          python -m pip install -q pytest==8.4.2 pyyaml==6.0.2 playwright==1.63.0 pillow==13.0.0
+          python -m playwright install chromium
+
+      - name: pytest (cross-platform scripts, browser fixtures, packaging rules)
+        shell: pwsh
+        run: python -m pytest -q tests
