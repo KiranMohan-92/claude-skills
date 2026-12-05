@@ -4,6 +4,8 @@
 
 A Claude Code plugin marketplace with one plugin, **`agent-ops`**: seven skills for running long, multi-step agent work reliably. Each skill was written after a logged failure in my own work, then generalised, versioned, tested and given evals.
 
+> **Field Report:** [We Turned a 1,200-Line Agent Failure Ledger Into 7 Skills and A/B-Tested Them](FIELD_REPORT.md) — mutation-checked scripts (`20` planted bugs caught on `gate_page.py`), 44-case A/B evals (`+0.56` when loaded vs `+0.07` when idle), negative-control grader calibration, and quantitative proxy-drift auditing (`Kendall's τ: 0.10 → 0.97`).
+
 | Skill | Version | What it prevents | Scripts and tests |
 |---|---|---|---|
 | [`media-delivery-gates`](skills/media-delivery-gates/SKILL.md) | 0.9.1 | Delivering a video whose encoded audio peaks above the ceiling, or with a continuity error nobody looked for. | `gate_deliverable.sh`, `contact_sheet.sh`; CI proves a +0.6 dBTP AAC clip fails and a clean clip passes. |
@@ -86,6 +88,7 @@ skills/<name>/      SKILL.md, CHANGELOG.md, scripts/
 evals/              build_cases.py + one folder per case (prompt.md, graders/)
 tests/              pytest: scripts, fixtures, packaging rules
 STANDARDS.md        the skill rubric
+FIELD_REPORT.md     empirical write-up: ledger → scripts, A/B evals & proxy drift
 ```
 
 ## License
